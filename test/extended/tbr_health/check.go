@@ -20,7 +20,7 @@ var _ = g.Describe("[sig-devex] check registry.redhat.io is available and sample
 	// statically registered openshift/conformance/parallel/candidate-01 suite
 	// selects on. The test body is unchanged.
 	g.It("run sample related validations [apigroup:config.openshift.io][apigroup:image.openshift.io]",
-		suitelabel.Suites("openshift/conformance/parallel/active-01"),
+		suitelabel.Suites("openshift/conformance/parallel/stable-01"),
 		func() {
 			err := exutil.WaitForOpenShiftNamespaceImageStreams(oc)
 			if err != nil {
