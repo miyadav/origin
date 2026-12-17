@@ -3,6 +3,7 @@ package node
 import (
 	"context"
 	"fmt"
+	"github.com/openshift/origin/pkg/test/extensions/suitelabel"
 	"os"
 
 	g "github.com/onsi/ginkgo/v2"
@@ -20,6 +21,7 @@ import (
 var _ = g.Describe("[Suite:openshift/usernamespace] [sig-node] [FeatureGate:ProcMountType] [FeatureGate:UserNamespacesSupport] nested container", func() {
 	oc := exutil.NewCLIWithPodSecurityLevel("nested-podman", admissionapi.LevelBaseline)
 	g.It("should pass podman localsystem test in baseline mode",
+		suitelabel.Suites("openshift/conformance/parallel/candidate-01"),
 		func(ctx context.Context) {
 			runNestedPod(ctx, oc)
 		},

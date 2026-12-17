@@ -3,6 +3,7 @@ package apiserver
 import (
 	"context"
 	"fmt"
+	"github.com/openshift/origin/pkg/test/extensions/suitelabel"
 	"regexp"
 	"strings"
 	"time"
@@ -229,7 +230,8 @@ var _ = g.Describe("[sig-api-machinery][Feature:APIServer][Feature:PullSecret]",
 		})
 
 	g.It("[OTP][OCP-70369] Use bound service account tokens when generating pull secrets [apigroup:image.openshift.io]",
-		ote.Informing(), func() {
+		suitelabel.Suites("openshift/conformance/parallel/stable-01"),
+		func() {
 			randomSaAcc := "test-" + compat_otp.GetRandomString()
 
 			oc.SetupProject()

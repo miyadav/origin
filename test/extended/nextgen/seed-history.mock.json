@@ -1,0 +1,43 @@
+{
+  "_comment": "MOCK history input for `lifecycle-agent seed` (openshift/enhancements#2080). In production these numbers come from Sippy / Component Readiness. Each target names a real existing origin test (file + unique g.It title substring) and the historical stats the enhancement's seeding rules read. The agent computes the starting suite with lifecycle.SeedStage and edits the test in place.",
+  "targets": [
+    {
+      "file": "test/extended/apiserver/pull_secrets.go",
+      "itContains": "[OTP][OCP-70369] Use bound service account tokens",
+      "history": {
+        "testName": "bound service account tokens when generating pull secrets",
+        "passRate": 0.991,
+        "releasesSinceFirstSeen": 4,
+        "hasPerVariantRegression": false
+      }
+    },
+    {
+      "file": "test/extended/cluster/audit.go",
+      "itContains": "[OTP][OCP-10592] should have audit log files present on master nodes",
+      "history": {
+        "testName": "should have audit log files present on master nodes",
+        "passRate": 0.934,
+        "releasesSinceFirstSeen": 4,
+        "hasPerVariantRegression": false
+      }
+    },
+    {
+      "file": "test/extended/node/nested_container.go",
+      "itContains": "should pass podman localsystem test in baseline mode",
+      "history": {
+        "testName": "should pass podman localsystem test in baseline mode",
+        "recentlyAdded": true,
+        "passRate": 0.0,
+        "releasesSinceFirstSeen": 0
+      }
+    },
+    {
+      "file": "",
+      "itContains": "[sig-network] DNS should provide DNS for services [Conformance]",
+      "history": {
+        "testName": "[sig-network] DNS should provide DNS for services [Conformance]",
+        "upstreamConformance": true
+      }
+    }
+  ]
+}
