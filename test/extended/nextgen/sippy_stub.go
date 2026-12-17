@@ -1,58 +1,43 @@
 package nextgen
 
 import (
-	"fmt"
 	"time"
+
+	"github.com/openshift/origin/pkg/test/extensions/lifecycle"
 )
 
 // This file is the STUB for the data the Next Generation Test Suites enhancement
 // (openshift/enhancements#2080) expects to read from Sippy.
 //
-// In the real design, a scheduled Prow "promotion agent" queries Sippy for each
-// test's recent pass rate and runtime, then:
-//   - promotes a test candidate -> active -> stable when its pass rate clears a
-//     threshold over a large enough sample, and
-//   - rebalances shards so each shard's total runtime stays within ~10% of the
-//     others.
-//
-// Everything below is hard-coded sample data plus the pure decision logic that
-// would consume real Sippy responses. Replace stubSippyClient with a real client
+// The promotion rules and stage definitions live in the dependency-free package
+// github.com/openshift/origin/pkg/test/extensions/lifecycle, which both these
+// e2e demo specs and the standalone cmd/lifecycle-agent import. This file only
+// provides the hard-coded sample Sippy responses and a thin SippyClient so the
+// e2e narration has data to show. Replace stubSippyClient with a real client
 // against the Sippy API (sippy.dptools.openshift.org) and the rest stays as-is.
 
-// LifecycleStage is one of the ordered next-gen suite stages a test moves through.
-type LifecycleStage string
-
-const (
-	StageCandidate LifecycleStage = "candidate"
-	StageActive    LifecycleStage = "active"
-	StageStable    LifecycleStage = "stable"
-	// StageMinimal is special: minimal tests are core GA functionality and are
-	// pinned there, never auto-promoted.
-	StageMinimal LifecycleStage = "minimal"
+// Re-export the shared lifecycle types/consts/functions under the names the demo
+// specs already use, so the single source of truth stays in the lifecycle
+// package while this package reads naturally.
+type (
+	LifecycleStage    = lifecycle.Stage
+	SippyTestStats    = lifecycle.SippyTestStats
+	PromotionDecision = lifecycle.PromotionDecision
 )
 
-// Promotion thresholds, taken from the enhancement.
 const (
-	// activePromotionPassRate gates candidate -> active (the "informing" bar).
-	activePromotionPassRate = 0.95
-	// stablePromotionPassRate gates active -> stable (the "blocking" bar, 99.5%).
-	stablePromotionPassRate = 0.995
-	// minRunsForPromotion is the minimum Sippy sample size before any promotion
-	// is trusted.
-	minRunsForPromotion = 100
-	// shardRuntimeTolerance is the allowed per-shard runtime variance (~10%).
-	shardRuntimeTolerance = 0.10
+	StageCandidate = lifecycle.StageCandidate
+	StageActive    = lifecycle.StageActive
+	StageStable    = lifecycle.StageStable
+	StageMinimal   = lifecycle.StageMinimal
 )
 
-// SippyTestStats is the subset of Sippy data the lifecycle logic needs.
-type SippyTestStats struct {
-	TestName       string
-	CurrentStage   LifecycleStage
-	Shard          string        // e.g. "openshift/conformance/parallel/active-02"
-	PassRate       float64       // 0.0..1.0 over the sample window
-	Runs           int           // sample size behind PassRate
-	AverageRuntime time.Duration // mean wall-clock per run
-}
+// DecidePromotion and WithinShardTolerance are the pure rules from the lifecycle
+// package, surfaced here for the demo specs.
+var (
+	DecidePromotion      = lifecycle.DecidePromotion
+	WithinShardTolerance = lifecycle.WithinShardTolerance
+)
 
 // SippyClient abstracts the Sippy query so the lifecycle logic can be unit
 // tested and so a real HTTP implementation can be dropped in later.
@@ -101,68 +86,4 @@ func newStubSippyClient() SippyClient {
 func (c *stubSippyClient) StatsForTest(testName string) (SippyTestStats, bool) {
 	s, ok := c.data[testName]
 	return s, ok
-}
-
-// PromotionDecision is the recommendation the agent would act on.
-type PromotionDecision struct {
-	Promote   bool
-	FromStage LifecycleStage
-	ToStage   LifecycleStage
-	Reason    string
-}
-
-// DecidePromotion applies the enhancement's promotion rules to one test's Sippy
-// stats. It is pure (no I/O), so it is directly unit testable.
-func DecidePromotion(s SippyTestStats) PromotionDecision {
-	switch s.CurrentStage {
-	case StageMinimal:
-		return PromotionDecision{Reason: "minimal is core GA functionality; pinned, never auto-promoted"}
-
-	case StageCandidate:
-		if s.Runs < minRunsForPromotion {
-			return PromotionDecision{FromStage: StageCandidate, Reason: fmt.Sprintf(
-				"insufficient sample: %d runs < %d required", s.Runs, minRunsForPromotion)}
-		}
-		if s.PassRate >= activePromotionPassRate {
-			return PromotionDecision{
-				Promote: true, FromStage: StageCandidate, ToStage: StageActive,
-				Reason: fmt.Sprintf("pass rate %.2f%% >= %.2f%% over %d runs",
-					s.PassRate*100, activePromotionPassRate*100, s.Runs),
-			}
-		}
-		return PromotionDecision{FromStage: StageCandidate, Reason: fmt.Sprintf(
-			"pass rate %.2f%% < %.2f%% active bar", s.PassRate*100, activePromotionPassRate*100)}
-
-	case StageActive:
-		if s.Runs < minRunsForPromotion {
-			return PromotionDecision{FromStage: StageActive, Reason: fmt.Sprintf(
-				"insufficient sample: %d runs < %d required", s.Runs, minRunsForPromotion)}
-		}
-		if s.PassRate >= stablePromotionPassRate {
-			return PromotionDecision{
-				Promote: true, FromStage: StageActive, ToStage: StageStable,
-				Reason: fmt.Sprintf("pass rate %.4f%% >= %.2f%% stable bar over %d runs",
-					s.PassRate*100, stablePromotionPassRate*100, s.Runs),
-			}
-		}
-		return PromotionDecision{FromStage: StageActive, Reason: fmt.Sprintf(
-			"pass rate %.4f%% < %.2f%% stable bar", s.PassRate*100, stablePromotionPassRate*100)}
-
-	default: // StageStable or unknown
-		return PromotionDecision{FromStage: s.CurrentStage, Reason: "already at terminal stage"}
-	}
-}
-
-// WithinShardTolerance reports whether a shard whose total runtime is shardTotal
-// stays within shardRuntimeTolerance of the mean shard runtime. The agent uses
-// this to decide whether shards need rebalancing.
-func WithinShardTolerance(shardTotal, meanShardTotal time.Duration) bool {
-	if meanShardTotal <= 0 {
-		return true
-	}
-	drift := float64(shardTotal-meanShardTotal) / float64(meanShardTotal)
-	if drift < 0 {
-		drift = -drift
-	}
-	return drift <= shardRuntimeTolerance
 }
