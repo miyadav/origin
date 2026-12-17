@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"github.com/openshift/origin/pkg/test/extensions/suitelabel"
 	"os"
 	"path/filepath"
 	"strings"
@@ -256,7 +257,8 @@ var _ = g.Describe("[sig-api-machinery] [Jira:apiserver-auth] Audit", func() {
 	// Skipped on HyperShift where the control plane is hosted externally and master nodes are not
 	// directly accessible through node-logs.
 	g.It("[OTP][OCP-10592] should have audit log files present on master nodes [apigroup:config.openshift.io]",
-		ote.Informing(), func(ctx g.SpecContext) {
+		suitelabel.Suites("openshift/conformance/parallel/active-01"),
+		func(ctx g.SpecContext) {
 			if ok, _ := exutil.IsHypershift(ctx, oc.AdminConfigClient()); ok {
 				g.Skip("HyperShift hosts the control plane externally; master node logs are not accessible via node-logs")
 			}
