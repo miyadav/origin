@@ -89,9 +89,9 @@ func TestWithinShardTolerance(t *testing.T) {
 // Migration section, including rule precedence.
 func TestSeedStage(t *testing.T) {
 	tests := []struct {
-		name  string
-		hist  HistoryStats
-		want  Stage
+		name string
+		hist HistoryStats
+		want Stage
 	}{
 		{
 			name: "upstream conformance seeds to minimal",

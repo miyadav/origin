@@ -60,9 +60,9 @@ Usage:
 // rules read (which Sippy/Component Readiness would supply in production).
 type seedConfig struct {
 	Targets []struct {
-		File      string                 `json:"file"`
-		ItContains string                `json:"itContains"`
-		History   lifecycle.HistoryStats `json:"history"`
+		File       string                 `json:"file"`
+		ItContains string                 `json:"itContains"`
+		History    lifecycle.HistoryStats `json:"history"`
 	} `json:"targets"`
 }
 
